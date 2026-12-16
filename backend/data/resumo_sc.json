@@ -1,0 +1,41 @@
+{
+  "escopo": "Santa Catarina (0–30 cm, Mg C ha⁻¹)",
+  "rasters": {
+    "soc_atual": {
+      "crs": "EPSG:4326",
+      "n_pixels": 1677378,
+      "media": 79.91,
+      "mediana": 72.0,
+      "p25": 62.61,
+      "p75": 88.15
+    },
+    "soc_potencial": {
+      "crs": "EPSG:4326",
+      "n_pixels": 1677378,
+      "media": 78.13,
+      "mediana": 71.49,
+      "p25": 62.14,
+      "p75": 84.51
+    },
+    "carbon_gap": {
+      "crs": "EPSG:4326",
+      "n_pixels": 1677378,
+      "media": -1.77,
+      "mediana": 0.0,
+      "p25": -1.1,
+      "p75": 0.0
+    }
+  },
+  "AGR": {
+    "escopo": "Santa Catarina — Agricultura (AGR)",
+    "estoque_referencia": 63.5,
+    "estoque_potencial": 78.13,
+    "gap_regional": 14.63
+  },
+  "PAST": {
+    "escopo": "Santa Catarina — Pastagem (PAST)",
+    "estoque_referencia": 62.56,
+    "estoque_potencial": 78.13,
+    "gap_regional": 15.57
+  }
+}

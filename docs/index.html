@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Carbono no Solo — SC (0–30 cm)</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --text: #1b2a22;
+      --muted: #556b5e;
+      --primary: #1f6f4a;
+      --primary-hover: #175639;
+      --border: #d7e2db;
+      --warn-bg: #fff7e6;
+      --warn-border: #f0b429;
+      --warn-text: #7a4f01;
+      --ok-bg: #eaf6ef;
+      --ok-text: #145333;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.55rem; }
+    .subtitle { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .api-row {
+      margin-top: 14px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    button {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #e9f0ec;
+      color: var(--text);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafcfb;
+    }
+    .metric .k { font-size: 0.8rem; color: var(--muted); }
+    .metric .v { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+    .alert {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 0.9rem;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+    pre {
+      background: #141b17;
+      color: #e4efe8;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Potencial de Carbono no Solo — Santa Catarina</h1>
+    <p class="subtitle">Amostragem pontual (0–30 cm, Mg C ha⁻¹) com referência regionalizada para AGR e PAST.</p>
+
+    <div class="card">
+      <form id="calc-form">
+        <div class="grid">
+          <div>
+            <label for="lat">Latitude (EPSG:4326)</label>
+            <input id="lat" type="number" step="any" value="-27.10" required />
+          </div>
+          <div>
+            <label for="lon">Longitude (EPSG:4326)</label>
+            <input id="lon" type="number" step="any" value="-52.61" required />
+          </div>
+          <div>
+            <label for="uso_atual">Uso atual do solo</label>
+            <select id="uso_atual">
+              <option value="AGR">Agricultura (AGR)</option>
+              <option value="PAST" selected>Pastagem (PAST)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="api-row">
+          <label for="api_url">URL do endpoint /calcular</label>
+          <input id="api_url" type="url" value="http://127.0.0.1:8000/calcular" required />
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="btn-submit">Calcular</button>
+          <button type="button" class="btn-secondary" id="btn-exemplo-oeste">Exemplo Oeste SC (-27.10, -52.61)</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="resultado-card" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <strong>Resultado da consulta</strong>
+        <span class="status-badge" id="status-badge">-</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="k">Estoque atual / referência</div>
+          <div class="v" id="val-atual">-</div>
+        </div>
+        <div class="metric">
+          <div class="k">Estoque potencial (0–30 cm)</div>
+          <div class="v" id="val-pot">-</div>
+        </div>
+        <div class="metric">
+          <div class="k">Gap de incorporação</div>
+          <div class="v" id="val-gap">-</div>
+        </div>
+      </div>
+
+      <div id="alerta-box" class="alert" style="display: none;"></div>
+
+      <div style="margin-top: 14px;">
+        <strong>Parâmetro regionalizado de referência</strong>
+        <pre id="regional-json">-</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("calc-form");
+    const btnSubmit = document.getElementById("btn-submit");
+    const btnExemplo = document.getElementById("btn-exemplo-oeste");
+    const resultadoCard = document.getElementById("resultado-card");
+
+    btnExemplo.addEventListener("click", () => {
+      document.getElementById("lat").value = "-27.10";
+      document.getElementById("lon").value = "-52.61";
+      document.getElementById("uso_atual").value = "PAST";
+    });
+
+    function fmtNum(v, unit = " Mg C ha⁻¹") {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "Sem dado";
+      return `${Number(v).toFixed(2)}${unit}`;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const apiUrl = document.getElementById("api_url").value.trim();
+      const payload = {
+        lat: parseFloat(document.getElementById("lat").value),
+        lon: parseFloat(document.getElementById("lon").value),
+        uso_atual: document.getElementById("uso_atual").value
+      };
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "A calcular...";
+
+      try {
+        const resp = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          throw new Error(data.detail || `Erro HTTP ${resp.status}`);
+        }
+
+        resultadoCard.style.display = "block";
+        document.getElementById("status-badge").textContent = data.status || "ok";
+        document.getElementById("val-atual").textContent = fmtNum(data.estoque_referencia);
+        document.getElementById("val-pot").textContent = fmtNum(data.estoque_potencial);
+        document.getElementById("val-gap").textContent = fmtNum(data.gap_incorporacao);
+
+        const alertaBox = document.getElementById("alerta-box");
+        if (data.alerta) {
+          alertaBox.style.display = "block";
+          alertaBox.textContent = data.alerta;
+        } else {
+          alertaBox.style.display = "none";
+          alertaBox.textContent = "";
+        }
+
+        document.getElementById("regional-json").textContent = JSON.stringify(
+          data.parametro_regionalizado || {},
+          null,
+          2
+        );
+      } catch (err) {
+        resultadoCard.style.display = "block";
+        document.getElementById("status-badge").textContent = "erro";
+        document.getElementById("val-atual").textContent = "-";
+        document.getElementById("val-pot").textContent = "-";
+        document.getElementById("val-gap").textContent = "-";
+        const alertaBox = document.getElementById("alerta-box");
+        alertaBox.style.display = "block";
+        alertaBox.textContent = `Falha ao consultar a API: ${err.message}`;
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Calcular";
+      }
+    });
+  </script>
+</body>
+</html>
